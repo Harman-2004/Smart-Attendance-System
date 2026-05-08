@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+deepface
+opencv-python-headless
+mediapipe
+numpy
+pydantic
+python-multipart

@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: attendance_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  auth-service:
+    build: ./backend/auth-service
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: "postgresql://user:password@db:5432/attendance_db?schema=public"
+      JWT_SECRET: "supersecret"
+    depends_on:
+      - db
+
+  attendance-service:
+    build: ./backend/attendance-service
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: "postgresql://user:password@db:5432/attendance_db?schema=public"
+      REDIS_URL: "redis://redis:6379"
+      JWT_SECRET: "supersecret"
+      AI_SERVICE_URL: "http://face-service:8000"
+    depends_on:
+      - db
+      - redis
+      - face-service
+
+  face-service:
+    build: ./ai/face-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai/face-service/student_images:/app/student_images
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - auth-service
+      - attendance-service
+
+volumes:
+  postgres_data:
